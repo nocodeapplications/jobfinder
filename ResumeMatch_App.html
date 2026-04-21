@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ResumeMatch — AI Job Search</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0d0d0d;--paper:#f7f5f0;--cream:#edeae2;--rule:#c8c4b8;
+  --accent:#c8390a;--accent2:#8b2507;--gold:#b8860b;
+  --dim:#6b6760;--mono:'IBM Plex Mono',monospace;
+  --serif:'Playfair Display',serif;--sans:'IBM Plex Sans',sans-serif;
+  --r:4px;
+}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65;min-height:100vh}
+
+/* ── layout ── */
+.wrap{max-width:960px;margin:0 auto;padding:3rem 2rem 6rem}
+header{border-bottom:3px double var(--rule);padding-bottom:1.5rem;margin-bottom:2.5rem;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.masthead h1{font-family:var(--serif);font-size:42px;font-weight:900;letter-spacing:-1px;line-height:1;color:var(--ink)}
+.masthead h1 span{color:var(--accent);font-style:italic}
+.tagline{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-top:6px}
+.edition{font-family:var(--mono);font-size:10px;color:var(--dim);text-align:right;line-height:1.7}
+
+/* ── steps ── */
+.steps{display:flex;gap:0;margin-bottom:2rem;border:1px solid var(--rule)}
+.step{flex:1;padding:.6rem .9rem;font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;border-right:1px solid var(--rule);cursor:pointer;transition:background .15s;position:relative}
+.step:last-child{border-right:none}
+.step::before{content:attr(data-n);display:inline-block;width:18px;height:18px;background:var(--rule);color:var(--paper);font-size:10px;text-align:center;line-height:18px;margin-right:7px;border-radius:50%}
+.step.done::before{background:var(--accent);content:'✓'}
+.step.active{background:var(--ink);color:var(--paper)}
+.step.active::before{background:var(--accent)}
+
+/* ── panels ── */
+.panel{display:none;animation:show .25s ease}
+.panel.visible{display:block}
+@keyframes show{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── upload zone ── */
+.upload-zone{border:2px dashed var(--rule);border-radius:var(--r);padding:3rem 2rem;text-align:center;cursor:pointer;transition:all .2s;background:white;position:relative}
+.upload-zone:hover,.upload-zone.over{border-color:var(--accent);background:#fdf8f5}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-zone .icon{font-size:36px;margin-bottom:12px}
+.upload-zone h3{font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:6px}
+.upload-zone p{font-size:13px;color:var(--dim)}
+.or-divider{display:flex;align-items:center;gap:12px;margin:1.25rem 0;color:var(--dim);font-size:12px;font-family:var(--mono)}
+.or-divider::before,.or-divider::after{content:'';flex:1;height:1px;background:var(--rule)}
+textarea.resume-paste{width:100%;min-height:200px;border:1px solid var(--rule);border-radius:var(--r);padding:1rem;font-family:var(--mono);font-size:13px;color:var(--ink);background:white;resize:vertical;outline:none;transition:border-color .2s}
+textarea.resume-paste:focus{border-color:var(--accent)}
+textarea.resume-paste::placeholder{color:var(--dim)}
+.resume-preview{background:white;border:1px solid var(--rule);border-radius:var(--r);padding:1rem 1.25rem;margin-top:1rem;display:none}
+.resume-preview .rp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.resume-preview .rp-name{font-family:var(--serif);font-size:17px;font-weight:700}
+.resume-preview .rp-meta{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.resume-preview .rp-body{font-size:12px;color:var(--dim);line-height:1.6;max-height:80px;overflow:hidden;position:relative}
+.resume-preview .rp-body::after{content:'';position:absolute;bottom:0;left:0;right:0;height:24px;background:linear-gradient(transparent,white)}
+
+/* ── filters ── */
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:1.5rem}
+.fc{border:1px solid var(--rule);border-radius:var(--r);padding:8px 10px;font-size:12px;color:var(--dim);cursor:pointer;user-select:none;transition:all .15s;display:flex;align-items:center;gap:7px;background:white}
+.fc:hover{border-color:var(--accent);color:var(--accent)}
+.fc.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.fc .fc-ico{font-size:14px}
+
+.search-bar{display:flex;gap:8px;margin-bottom:1.25rem}
+.search-bar input{flex:1;border:1px solid var(--rule);border-radius:var(--r);padding:.65rem 1rem;font-family:var(--sans);font-size:14px;color:var(--ink);background:white;outline:none;transition:border-color .2s}
+.search-bar input:focus{border-color:var(--accent)}
+.search-bar input::placeholder{color:var(--dim)}
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding:.65rem 1.4rem;border:none;border-radius:var(--r);cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:white}
+.btn-primary:hover{background:var(--accent2)}
+.btn-primary:active{transform:scale(.97)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-outline{background:white;border:1px solid var(--rule);color:var(--ink)}
+.btn-outline:hover{border-color:var(--ink)}
+
+/* ── status ── */
+.status-bar{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:1rem;display:flex;align-items:center;gap:8px;min-height:20px}
+.spin{width:14px;height:14px;border:2px solid var(--rule);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;display:none;flex-shrink:0}
+.spin.go{display:block}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── tabs ── */
+.tabs{display:flex;border-bottom:1px solid var(--rule);margin-bottom:1.5rem}
+.tab{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:8px 16px;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── job cards ── */
+.job-list{display:flex;flex-direction:column;gap:12px}
+.section-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:1.25rem 0 .6rem;padding-left:2px;border-left:3px solid var(--accent);padding-left:8px}
+
+.jcard{background:white;border:1px solid var(--rule);border-radius:var(--r);padding:1.15rem 1.3rem;transition:border-color .2s,box-shadow .2s;animation:show .3s ease both}
+.jcard:hover{border-color:var(--ink)}
+.jcard.featured{border-color:var(--gold);border-width:2px}
+.jcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.jcard-title{font-family:var(--serif);font-size:16px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.jcard-co{font-size:13px;color:var(--dim)}
+.score-badge{flex-shrink:0;text-align:center}
+.score-num{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--accent);line-height:1}
+.score-lbl{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.jtags{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}
+.jtag{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:2px;border:1px solid var(--rule);color:var(--dim)}
+.jtag.remote{border-color:#1a6e4a;color:#1a6e4a;background:#f0faf5}
+.jtag.hybrid{border-color:var(--gold);color:var(--gold);background:#fdf8e8}
+.jtag.local{border-color:#2855a0;color:#2855a0;background:#f0f3fc}
+.jwhy{font-size:13px;color:var(--dim);line-height:1.65;margin:8px 0;padding-left:10px;border-left:2px solid var(--cream)}
+.jfoot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--cream)}
+.jsal{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.jsal b{color:var(--ink)}
+.jacts{display:flex;gap:7px}
+.btn-apply{font-family:var(--mono);font-size:11px;letter-spacing:.04em;padding:5px 13px;background:var(--accent);border:none;border-radius:var(--r);color:white;cursor:pointer;text-decoration:none;display:inline-block;transition:background .2s}
+.btn-apply:hover{background:var(--accent2)}
+.btn-save{font-family:var(--mono);font-size:11px;padding:5px 12px;background:white;border:1px solid var(--rule);border-radius:var(--r);color:var(--dim);cursor:pointer;transition:all .2s}
+.btn-save:hover{border-color:var(--ink);color:var(--ink)}
+.btn-save.on{border-color:#1a6e4a;color:#1a6e4a;background:#f0faf5}
+
+/* ── boards ── */
+.board-item{background:white;border:1px solid var(--rule);border-radius:var(--r);padding:.9rem 1.2rem;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;transition:border-color .2s;margin-bottom:8px}
+.board-item:hover{border-color:var(--ink)}
+.board-left{display:flex;align-items:center;gap:10px}
+.board-ico{font-size:16px;width:22px;text-align:center}
+.board-info{}
+.board-name{font-size:14px;font-weight:500;color:var(--ink)}
+.board-desc{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.board-group-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:1.25rem 0 .5rem}
+
+/* ── saved ── */
+.saved-item{background:white;border:1px solid var(--rule);border-radius:var(--r);padding:.75rem 1.1rem;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.saved-title{font-size:14px;font-weight:500}
+.saved-co{font-size:12px;color:var(--dim)}
+.btn-del{background:none;border:none;color:var(--dim);cursor:pointer;font-size:16px;padding:0 4px;transition:color .15s}
+.btn-del:hover{color:var(--accent)}
+
+/* ── error ── */
+.err{background:#fdf0ee;border:1px solid #f5b8ae;border-radius:var(--r);padding:.9rem 1.1rem;font-size:13px;color:var(--accent2);margin-bottom:1rem;display:none}
+
+/* ── empty ── */
+.empty{text-align:center;padding:3.5rem 1rem;color:var(--dim)}
+.empty .eico{font-size:40px;margin-bottom:10px}
+.empty p{font-size:14px}
+
+/* ── api key setup ── */
+.setup-card{background:white;border:1px solid var(--rule);border-radius:var(--r);padding:1.5rem;margin-bottom:1.5rem}
+.setup-card h3{font-family:var(--serif);font-size:18px;font-weight:700;margin-bottom:6px}
+.setup-card p{font-size:13px;color:var(--dim);margin-bottom:14px;line-height:1.7}
+.api-row{display:flex;gap:8px}
+.api-row input{flex:1;border:1px solid var(--rule);border-radius:var(--r);padding:.6rem .9rem;font-family:var(--mono);font-size:13px;color:var(--ink);background:white;outline:none;transition:border-color .2s}
+.api-row input:focus{border-color:var(--accent)}
+.setup-hint{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:10px}
+.setup-hint a{color:var(--accent)}
+.or-free{font-size:13px;color:var(--dim);margin-top:12px}
+.or-free a{color:var(--accent);cursor:pointer}
+
+/* ── resume indicator ── */
+.resume-indicator{display:none;align-items:center;gap:10px;background:white;border:1px solid var(--rule);border-radius:var(--r);padding:.6rem 1rem;margin-bottom:1rem}
+.resume-indicator.show{display:flex}
+.ri-dot{width:8px;height:8px;background:#1a6e4a;border-radius:50%;flex-shrink:0}
+.ri-text{font-family:var(--mono);font-size:12px;color:var(--dim);flex:1}
+.ri-clear{background:none;border:none;color:var(--dim);cursor:pointer;font-size:18px;line-height:1;padding:0}
+.ri-clear:hover{color:var(--accent)}
+
+.progress-wrap{margin:1rem 0}
+.progress-bar{height:3px;background:var(--cream);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;width:0;transition:width .3s}
+.progress-label{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- masthead -->
+  <header>
+    <div class="masthead">
+      <h1>Resume<span>Match</span></h1>
+      <div class="tagline">AI-powered job search · Paste resume · Find matches</div>
+    </div>
+    <div class="edition">
+      <div>Powered by Claude AI</div>
+      <div id="dateStamp"></div>
+    </div>
+  </header>
+
+  <!-- step indicators -->
+  <div class="steps">
+    <div class="step active" data-n="1" id="step1">Upload Resume</div>
+    <div class="step" data-n="2" id="step2">Set Preferences</div>
+    <div class="step" data-n="3" id="step3">View Matches</div>
+  </div>
+
+  <!-- PANEL 1: Resume upload -->
+  <div class="panel visible" id="panel1">
+
+    <!-- API key setup -->
+    <div class="setup-card" id="apiSetup">
+      <h3>Connect Claude AI</h3>
+      <p>ResumeMatch uses Claude to read your resume and find tailored job matches. Enter your Anthropic API key below — it's saved in your browser only and never shared.</p>
+      <div class="api-row">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-…" />
+        <button class="btn btn-primary" onclick="saveKey()">Save Key</button>
+      </div>
+      <div class="setup-hint">Get a free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys → Create Key &nbsp;|&nbsp; ~$0.002 per search</div>
+      <p class="or-free">No API key? <a onclick="skipToFreeMode()">Use free mode</a> (curated results, no AI matching)</p>
+    </div>
+
+    <div class="resume-indicator" id="resumeIndicator">
+      <div class="ri-dot"></div>
+      <div class="ri-text" id="resumeIndicatorText">Resume loaded</div>
+      <button class="ri-clear" onclick="clearResume()" title="Clear resume">×</button>
+    </div>
+
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".txt,.pdf,.doc,.docx" onchange="handleFile(this.files[0])"/>
+      <div class="icon">📄</div>
+      <h3>Drop your resume here</h3>
+      <p>Supports .txt, .pdf, .doc, .docx — or paste below</p>
+    </div>
+
+    <div class="or-divider">or paste resume text</div>
+
+    <textarea class="resume-paste" id="resumeText" placeholder="Paste your full resume here — name, experience, skills, education…" rows="10" oninput="onPasteInput()"></textarea>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:1rem">
+      <button class="btn btn-primary" onclick="goToStep2()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 2: Preferences -->
+  <div class="panel" id="panel2">
+    <h2 style="font-family:var(--serif);font-size:22px;font-weight:700;margin-bottom:.4rem">Set your preferences</h2>
+    <p style="font-size:13px;color:var(--dim);margin-bottom:1.5rem">Filter results by location type and industry to narrow your matches.</p>
+
+    <div style="margin-bottom:1rem">
+      <div class="flabel" style="font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:8px">Location</div>
+      <div class="filter-grid" id="locFilters">
+        <div class="fc on" data-f="remote"><span class="fc-ico">🌐</span>Remote</div>
+        <div class="fc on" data-f="hybrid"><span class="fc-ico">🏢</span>Hybrid</div>
+        <div class="fc on" data-f="onsite"><span class="fc-ico">📍</span>On-site</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:1rem">
+      <div class="flabel" style="font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:8px">Industry (leave all off = any)</div>
+      <div class="filter-grid" id="indFilters">
+        <div class="fc" data-f="tech"><span class="fc-ico">💻</span>Tech / SaaS</div>
+        <div class="fc" data-f="finance"><span class="fc-ico">💰</span>Finance</div>
+        <div class="fc" data-f="health"><span class="fc-ico">🏥</span>Healthcare</div>
+        <div class="fc" data-f="consulting"><span class="fc-ico">🤝</span>Consulting</div>
+        <div class="fc" data-f="retail"><span class="fc-ico">🛍️</span>Retail / CPG</div>
+        <div class="fc" data-f="gov"><span class="fc-ico">🏛️</span>Government</div>
+        <div class="fc" data-f="edu"><span class="fc-ico">🎓</span>Education</div>
+        <div class="fc" data-f="startup"><span class="fc-ico">🚀</span>Startup</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:1.5rem">
+      <div class="flabel" style="font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:8px">Additional keywords (optional)</div>
+      <input type="text" id="extraKeywords" style="width:100%;border:1px solid var(--rule);border-radius:var(--r);padding:.65rem 1rem;font-family:var(--sans);font-size:14px;color:var(--ink);background:white;outline:none" placeholder="e.g. Director, remote, SAFe, fintech, senior…"/>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:space-between">
+      <button class="btn btn-outline" onclick="goToStep1()">← Back</button>
+      <button class="btn btn-primary" id="findBtn" onclick="findJobs()">Find My Matches →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 3: Results -->
+  <div class="panel" id="panel3">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:1.25rem">
+      <div>
+        <h2 style="font-family:var(--serif);font-size:22px;font-weight:700">Your matches</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="search-bar" style="margin:0">
+          <input type="text" id="filterInput" placeholder="Filter results…" oninput="filterResults()" style="min-width:180px"/>
+        </div>
+        <button class="btn btn-outline" onclick="goToStep1()" style="white-space:nowrap">New Search</button>
+      </div>
+    </div>
+
+    <div class="err" id="errMsg"></div>
+
+    <div class="progress-wrap" id="progressWrap" style="display:none">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">Analyzing resume…</div>
+    </div>
+
+    <div class="status-bar"><div class="spin" id="spin"></div><span id="statusTxt">Ready.</span></div>
+
+    <div class="tabs">
+      <div class="tab on" data-tab="results" onclick="switchTab(this)">Results</div>
+      <div class="tab" data-tab="boards" onclick="switchTab(this)">Job Boards</div>
+      <div class="tab" data-tab="saved" onclick="switchTab(this)">Saved <span id="savedCount"></span></div>
+    </div>
+
+    <div id="pResults">
+      <div class="job-list" id="jobList"></div>
+    </div>
+    <div id="pBoards" style="display:none">
+      <p style="font-size:13px;color:var(--dim);margin-bottom:1.25rem">Live job board searches pre-filtered to your resume profile. Each link opens a targeted search.</p>
+      <div id="boardsContent"></div>
+    </div>
+    <div id="pSaved" style="display:none">
+      <div id="savedContent"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── state ──────────────────────────────────────────────────────────────────
+var state = {
+  apiKey: localStorage.getItem('rm_apikey') || '',
+  resumeText: '',
+  resumeName: '',
+  parsedProfile: null,
+  jobs: [],
+  allJobs: [],
+  savedMap: {},
+  freeMode: false,
+};
+
+var BOARDS_TEMPLATES = [
+  {group:"General",items:[
+    {name:"LinkedIn — keyword + location",ico:"💼",urlFn:function(p){return "https://www.linkedin.com/jobs/search/?keywords="+enc(p.topRole)+"&location="+enc(p.locStr)+"&f_TP=1%2C2%2C3%2C4";}},
+    {name:"Indeed — title + location",ico:"🔍",urlFn:function(p){return "https://www.indeed.com/jobs?q="+enc(p.topRole)+"&l="+enc(p.locStr);}},
+    {name:"Glassdoor — role search",ico:"🪟",urlFn:function(p){return "https://www.glassdoor.com/Job/jobs.htm?sc.keyword="+enc(p.topRole);}},
+    {name:"Dice — tech roles",ico:"🎲",urlFn:function(p){return "https://www.dice.com/jobs?q="+enc(p.topRole)+"&location="+enc(p.locStr);}},
+    {name:"The Ladders — $100k+ roles",ico:"🪜",urlFn:function(p){return "https://www.theladders.com/jobs/search-jobs?title="+enc(p.topRole);}},
+  ]},
+  {group:"Skills-based",items:[
+    {name:"LinkedIn — primary skill focus",ico:"💼",urlFn:function(p){return "https://www.linkedin.com/jobs/search/?keywords="+enc(p.topSkill)+"&location="+enc(p.locStr);}},
+    {name:"Indeed — skills + seniority",ico:"🔍",urlFn:function(p){return "https://www.indeed.com/jobs?q="+enc(p.seniority+' '+p.topSkill)+"&l=Remote";}},
+    {name:"ZipRecruiter — skill match",ico:"📌",urlFn:function(p){return "https://www.ziprecruiter.com/Jobs/"+enc(p.topSkill).replace(/%20/g,'-');}},
+  ]},
+  {group:"Remote-first",items:[
+    {name:"Remote.co — remote only",ico:"🌐",urlFn:function(p){return "https://remote.co/remote-jobs/search/?search_keywords="+enc(p.topRole);}},
+    {name:"We Work Remotely",ico:"🌐",urlFn:function(p){return "https://weworkremotely.com/remote-jobs/search?term="+enc(p.topRole);}},
+    {name:"Remote OK",ico:"🌐",urlFn:function(p){return "https://remoteok.com/remote-"+enc(p.topRole).toLowerCase().replace(/%20/g,'-')+"-jobs";}},
+    {name:"FlexJobs — flexible & remote",ico:"🌐",urlFn:function(p){return "https://www.flexjobs.com/search?search="+enc(p.topRole)+"&location=Remote";}},
+  ]},
+];
+
+function enc(s){return encodeURIComponent(s||'');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── init ──────────────────────────────────────────────────────────────────
+document.getElementById('dateStamp').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+
+if(state.apiKey){
+  document.getElementById('apiSetup').style.display='none';
+}
+
+// drag & drop
+var dz = document.getElementById('dropZone');
+dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',function(){dz.classList.remove('over');});
+dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('over');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
+
+// ── API key ───────────────────────────────────────────────────────────────
+function saveKey(){
+  var k = document.getElementById('apiKeyInput').value.trim();
+  if(!k.startsWith('sk-ant-')){alert('Please enter a valid Anthropic API key (starts with sk-ant-)');return;}
+  state.apiKey = k;
+  localStorage.setItem('rm_apikey',k);
+  document.getElementById('apiSetup').style.display='none';
+}
+
+function skipToFreeMode(){
+  state.freeMode = true;
+  document.getElementById('apiSetup').style.display='none';
+}
+
+// ── file handling ─────────────────────────────────────────────────────────
+function handleFile(file){
+  if(!file)return;
+  state.resumeName = file.name;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var text = e.target.result;
+    state.resumeText = text;
+    document.getElementById('resumeText').value = text.substring(0,3000);
+    showResumeIndicator(file.name);
+  };
+  if(file.type==='application/pdf'){
+    // For PDF, just note filename — user needs to paste
+    alert('PDF detected: please also paste the resume text below for best results, or use a .txt version.');
+    state.resumeName = file.name;
+    showResumeIndicator(file.name+' (please also paste text)');
+  } else {
+    reader.readAsText(file);
+  }
+}
+
+function onPasteInput(){
+  var v = document.getElementById('resumeText').value.trim();
+  if(v.length>50){
+    state.resumeText = v;
+    showResumeIndicator('Pasted resume ('+v.length+' chars)');
+  }
+}
+
+function showResumeIndicator(name){
+  var el = document.getElementById('resumeIndicator');
+  el.classList.add('show');
+  document.getElementById('resumeIndicatorText').textContent = '✓ '+name;
+}
+
+function clearResume(){
+  state.resumeText='';state.resumeName='';state.parsedProfile=null;
+  document.getElementById('resumeText').value='';
+  document.getElementById('resumeIndicator').classList.remove('show');
+}
+
+// ── step navigation ───────────────────────────────────────────────────────
+function goToStep1(){
+  showPanel(1);
+  setStep(1);
+}
+function goToStep2(){
+  var text = document.getElementById('resumeText').value.trim();
+  if(!text && !state.resumeText){alert('Please paste or upload your resume first.');return;}
+  if(text) state.resumeText = text;
+  showPanel(2);
+  setStep(2);
+}
+function setStep(n){
+  for(var i=1;i<=3;i++){
+    var el=document.getElementById('step'+i);
+    el.classList.remove('active','done');
+    if(i<n)el.classList.add('done');
+    if(i===n)el.classList.add('active');
+  }
+}
+function showPanel(n){
+  for(var i=1;i<=3;i++){
+    document.getElementById('panel'+i).classList.remove('visible');
+  }
+  document.getElementById('panel'+n).classList.add('visible');
+}
+
+// ── filters ───────────────────────────────────────────────────────────────
+document.getElementById('locFilters').addEventListener('click',function(e){
+  var fc=e.target.closest('.fc');if(fc)fc.classList.toggle('on');
+});
+document.getElementById('indFilters').addEventListener('click',function(e){
+  var fc=e.target.closest('.fc');if(fc)fc.classList.toggle('on');
+});
+function getFilters(){
+  var loc=[],ind=[];
+  document.querySelectorAll('#locFilters .fc.on').forEach(function(c){loc.push(c.dataset.f);});
+  document.querySelectorAll('#indFilters .fc.on').forEach(function(c){ind.push(c.dataset.f);});
+  return {loc:loc,ind:ind};
+}
+
+// ── find jobs ─────────────────────────────────────────────────────────────
+async function findJobs(){
+  showPanel(3);
+  setStep(3);
+  var btn = document.getElementById('findBtn');
+  btn.disabled=true;
+  document.getElementById('jobList').innerHTML='';
+  document.getElementById('errMsg').style.display='none';
+  showProgress('Analyzing your resume…',10);
+  setStatus('Analyzing resume and finding matches…',true);
+
+  var filters = getFilters();
+  var extra = document.getElementById('extraKeywords').value.trim();
+  var locStr = filters.loc.join(', ') || 'any';
+  var indStr = filters.ind.join(', ') || 'any industry';
+
+  if(state.freeMode || !state.apiKey){
+    // Free mode — generic boards only
+    state.parsedProfile = {topRole:'Senior Professional',topSkill:'Technology',seniority:'Senior',locStr:'Remote'};
+    state.jobs=[]; state.allJobs=[];
+    showProgress('Building job board links…',80);
+    setTimeout(function(){
+      hideProgress();
+      setStatus('Free mode: showing job board links (no AI matching).',false);
+      document.getElementById('jobList').innerHTML='<div class="empty"><div class="eico">🔗</div><p>Free mode active. Check the <strong>Job Boards</strong> tab for tailored search links.</p></div>';
+      renderBoards();
+      btn.disabled=false;
+    },600);
+    return;
+  }
+
+  var prompt = `You are a job search assistant. Read this resume carefully and find highly relevant job matches.
+
+RESUME:
+${state.resumeText.substring(0,4000)}
+
+PREFERENCES:
+- Location types: ${locStr}
+- Industries: ${indStr}
+- Extra keywords: ${extra || 'none'}
+
+TASK 1: Extract a brief profile summary for building job board search URLs.
+TASK 2: Generate exactly 8 realistic, specific job listings this person should apply for right now (${new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'})}).
+
+Return ONLY valid JSON, no markdown, no explanation:
+{
+  "profile": {
+    "name": "extracted name or Anonymous",
+    "topRole": "most fitting job title (3-4 words)",
+    "topSkill": "their top technical/professional skill",
+    "seniority": "entry/mid/senior/director/vp/c-suite",
+    "industry": "primary industry",
+    "location": "city/state if mentioned, else Remote",
+    "locStr": "best location string for job searches"
+  },
+  "jobs": [
+    {
+      "title": "Exact job title",
+      "company": "Real company name",
+      "location": "City, State or Remote",
+      "locationType": "remote|hybrid|onsite",
+      "salary": "$XXXk – $XXXk",
+      "matchScore": 85,
+      "matchReason": "2-3 sentence specific explanation referencing their actual background",
+      "tags": ["tag1","tag2","tag3"],
+      "applyUrl": "https://careers.companyname.com or linkedin/indeed deep link",
+      "featured": false,
+      "industry": "tech|finance|health|consulting|retail|gov|edu|startup|other"
+    }
+  ]
+}
+
+Rules:
+- Use REAL companies and REALISTIC deep link URLs to their actual careers pages or job board listings
+- locationType: "remote", "hybrid", or "onsite" — match user preferences (${locStr})
+- matchScore: 70–98 based on actual resume fit
+- Set featured:true for the single best match only
+- Salary: realistic ${new Date().getFullYear()} ranges for the role/seniority
+- applyUrl: prefer specific career page URLs like https://careers.google.com/jobs or https://www.linkedin.com/jobs/search/?keywords=ROLE or https://www.indeed.com/jobs?q=ROLE&l=LOCATION`;
+
+  try {
+    showProgress('Sending to Claude AI…',35);
+    var res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-api-key":state.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:2500,messages:[{role:"user",content:prompt}]})
+    });
+    showProgress('Processing results…',70);
+    var data = await res.json();
+    if(data.error){showErr("API error: "+data.error.message);setStatus('Error.',false);btn.disabled=false;hideProgress();return;}
+    var raw = data.content.map(function(b){return b.text||'';}).join('').trim().replace(/```json|```/g,'').trim();
+    var parsed = JSON.parse(raw);
+    state.parsedProfile = parsed.profile;
+    state.jobs = parsed.jobs || [];
+    state.allJobs = state.jobs.slice();
+    showProgress('Rendering matches…',95);
+    setTimeout(function(){
+      hideProgress();
+      renderJobs(state.jobs);
+      renderBoards();
+      setStatus(state.jobs.length+' matches found for '+parsed.profile.name+'.',false);
+      btn.disabled=false;
+    },300);
+  } catch(ex){
+    showErr("Could not parse results. Try again. ("+ex.message+")");
+    setStatus('Search failed.',false);
+    hideProgress();
+    btn.disabled=false;
+  }
+}
+
+// ── render jobs ───────────────────────────────────────────────────────────
+function renderJobs(jobs){
+  var el = document.getElementById('jobList');
+  if(!jobs.length){el.innerHTML='<div class="empty"><div class="eico">🔍</div><p>No matches found. Try changing your filters.</p></div>';return;}
+  var stars=jobs.filter(function(j){return j.featured;}),rest=jobs.filter(function(j){return !j.featured;}).sort(function(a,b){return b.matchScore-a.matchScore;});
+  var html='';
+  if(stars.length){html+='<div class="section-label">Top match</div>'+stars.map(function(j,i){return cardHtml(j,i);}).join('');}
+  if(rest.length){html+='<div class="section-label">Strong matches</div>'+rest.map(function(j,i){return cardHtml(j,i+stars.length);}).join('');}
+  el.innerHTML=html;
+}
+
+function cardHtml(j,i){
+  var lc=j.locationType||'remote';
+  var ll=lc==='onsite'?'On-site':lc==='hybrid'?'Hybrid':'Remote';
+  var tags=(j.tags||[]).map(function(t){return '<span class="jtag">'+esc(t)+'</span>';}).join('');
+  var sv=!!state.savedMap[j.title+j.company];
+  return '<div class="jcard'+(j.featured?' featured':'')+'" style="animation-delay:'+(i*60)+'ms">'+
+    '<div class="jcard-top">'+
+      '<div><div class="jcard-title">'+esc(j.title)+'</div><div class="jcard-co">'+esc(j.company)+' &middot; '+esc(j.location)+'</div></div>'+
+      '<div class="score-badge"><div class="score-num">'+j.matchScore+'%</div><div class="score-lbl">match</div></div>'+
+    '</div>'+
+    '<div class="jtags"><span class="jtag '+lc+'">'+ll+'</span>'+tags+'</div>'+
+    '<div class="jwhy">'+esc(j.matchReason)+'</div>'+
+    '<div class="jfoot">'+
+      '<div class="jsal">Est. <b>'+esc(j.salary||'Competitive')+'</b></div>'+
+      '<div class="jacts">'+
+        '<button class="btn-save'+(sv?' on':'')+'" onclick="toggleSave(this,\''+esc(j.title)+'\',\''+esc(j.company)+'\',\''+esc(j.applyUrl)+'\')">'+( sv?'✓ Saved':'Save')+'</button>'+
+        '<a class="btn-apply" href="'+esc(j.applyUrl)+'" target="_blank" rel="noopener">Apply ↗</a>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+// ── boards ────────────────────────────────────────────────────────────────
+function renderBoards(){
+  var p = state.parsedProfile || {topRole:'Professional',topSkill:'Technology',seniority:'Senior',locStr:'Remote'};
+  var html='';
+  BOARDS_TEMPLATES.forEach(function(grp){
+    html+='<div class="board-group-label">'+esc(grp.group)+'</div>';
+    grp.items.forEach(function(b){
+      var url=b.urlFn(p);
+      html+='<div class="board-item" onclick="window.open(\''+url+'\',\'_blank\')">'+
+        '<div class="board-left">'+
+          '<div class="board-ico">'+b.ico+'</div>'+
+          '<div class="board-info">'+
+            '<div class="board-name">'+esc(b.name)+'</div>'+
+            '<div class="board-desc">'+esc(url.substring(0,60))+'…</div>'+
+          '</div>'+
+        '</div>'+
+        '<a class="btn-apply" href="'+esc(url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open ↗</a>'+
+      '</div>';
+    });
+  });
+  document.getElementById('boardsContent').innerHTML=html;
+}
+
+// ── saved ─────────────────────────────────────────────────────────────────
+function toggleSave(btn,title,company,url){
+  var key=title+'||'+company;
+  if(state.savedMap[key]){delete state.savedMap[key];btn.classList.remove('on');btn.textContent='Save';}
+  else{state.savedMap[key]={title:title,company:company,url:url};btn.classList.add('on');btn.innerHTML='&#10003; Saved';}
+  updateSavedCount();
+  if(document.getElementById('pSaved').style.display!=='none')renderSaved();
+}
+function renderSaved(){
+  var list=Object.values(state.savedMap);
+  var el=document.getElementById('savedContent');
+  if(!list.length){el.innerHTML='<div class="empty"><div class="eico">🔖</div><p>No saved jobs yet.</p></div>';return;}
+  el.innerHTML=list.map(function(j){
+    return '<div class="saved-item">'+
+      '<div><div class="saved-title">'+esc(j.title)+'</div><div class="saved-co">'+esc(j.company)+'</div></div>'+
+      '<div style="display:flex;gap:8px;align-items:center">'+
+        '<a class="btn-apply" href="'+esc(j.url)+'" target="_blank" rel="noopener">Apply ↗</a>'+
+        '<button class="btn-del" onclick="deleteSaved(\''+esc(j.title+'||'+j.company)+'\')">×</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+function deleteSaved(key){delete state.savedMap[key];updateSavedCount();renderSaved();}
+function updateSavedCount(){var n=Object.keys(state.savedMap).length;document.getElementById('savedCount').textContent=n?'('+n+')':'';}
+
+// ── filter results ────────────────────────────────────────────────────────
+function filterResults(){
+  var q=document.getElementById('filterInput').value.toLowerCase().trim();
+  if(!q){renderJobs(state.allJobs);return;}
+  var filtered=state.allJobs.filter(function(j){
+    return (j.title||'').toLowerCase().indexOf(q)>=0||(j.company||'').toLowerCase().indexOf(q)>=0||
+      (j.matchReason||'').toLowerCase().indexOf(q)>=0||(j.industry||'').toLowerCase().indexOf(q)>=0||
+      (j.tags||[]).some(function(t){return t.toLowerCase().indexOf(q)>=0;});
+  });
+  renderJobs(filtered);
+}
+
+// ── tabs ──────────────────────────────────────────────────────────────────
+function switchTab(el){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});
+  el.classList.add('on');
+  var name=el.dataset.tab;
+  document.getElementById('pResults').style.display=name==='results'?'block':'none';
+  document.getElementById('pBoards').style.display=name==='boards'?'block':'none';
+  document.getElementById('pSaved').style.display=name==='saved'?'block':'none';
+  if(name==='saved')renderSaved();
+}
+
+// ── helpers ───────────────────────────────────────────────────────────────
+function setStatus(msg,loading){
+  document.getElementById('statusTxt').textContent=msg;
+  document.getElementById('spin').classList.toggle('go',loading);
+}
+function showErr(msg){var e=document.getElementById('errMsg');e.textContent=msg;e.style.display='block';}
+function showProgress(label,pct){
+  document.getElementById('progressWrap').style.display='block';
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent=label;
+}
+function hideProgress(){document.getElementById('progressWrap').style.display='none';}
+</script>
+</body>
+</html>
